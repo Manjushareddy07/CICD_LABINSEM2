@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Quiz Builder</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;padding:16px;}
+    .question{border:1px solid #ddd;padding:8px;margin:8px 0;border-radius:6px;}
+    label{display:block;margin:6px 0;}
+    input[type=text]{width:100%;padding:8px;box-sizing:border-box;}
+    button{padding:8px 12px;margin-top:8px;}
+  </style>
+</head>
+<body>
+  <h1>Quiz Builder</h1>
+  <div id="app"></div>
+<script>
+(async function(){
+  const apiConfig = await (await fetch('/api-config')).json();
+  const api = apiConfig.apiUrl;
+  const app = document.getElementById('app');
+
+  function el(tag,props,children){const e=document.createElement(tag); if(props) Object.assign(e,props); (children||[]).forEach(c=>e.appendChild(typeof c==='string'?document.createTextNode(c):c)); return e;}
+
+  const titleInput = el('input',{placeholder:'Quiz title'});
+  const questionsDiv = el('div');
+  const addQ = el('button',{},['Add question']);
+  addQ.onclick = ()=> {
+    const qBox = el('div',{className:'question'});
+    const qText = el('input',{placeholder:'Question text'});
+    const choices = [];
+    for(let i=0;i<4;i++){
+      const c = el('input',{placeholder:'Choice '+(i+1)});
+      choices.push(c);
+      qBox.appendChild(c);
+    }
+    const answer = el('input',{placeholder:'Answer index (0-3)'});
+    qBox.appendChild(el('div',{},[answer]));
+    const remove = el('button',{},['Remove']);
+    remove.onclick = ()=> qBox.remove();
+    qBox.appendChild(remove);
+    qBox.appendChild(el('div',{},[]));
+    qBox.prepend(qText);
+    questionsDiv.appendChild(qBox);
+  };
+
+  const save = el('button',{},['Save Quiz']);
+  save.onclick = async ()=>{
+    const questions = Array.from(questionsDiv.children).map(box=>{
+      const inputs = box.querySelectorAll('input');
+      const qtext = inputs[0].value;
+      const choices = Array.from(inputs).slice(1,5).map(i=>i.value);
+      const answer = parseInt(inputs[5].value||'0',10)||0;
+      return { text: qtext, choices, answer };
+    });
+    const payload = { title: titleInput.value, questions };
+    const r = await fetch(api + '/quizzes', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(payload) });
+    if (r.ok) { alert('Saved'); loadList(); }
+    else alert('Error saving');
+  };
+
+  const listDiv = el('div');
+  async function loadList(){
+    listDiv.innerHTML = '<em>Loading...</em>';
+    const res = await fetch(api + '/quizzes');
+    const arr = await res.json();
+    listDiv.innerHTML = '';
+    arr.forEach(q=>{
+      const card = el('div',{className:'question'},[
+        el('strong',{},[q.title||'Untitled']),
+        el('div',{},['Questions: '+(q.questions?q.questions.length:0)])
+      ]);
+      listDiv.appendChild(card);
+    });
+  }
+
+  app.appendChild(el('div',{},[
+    el('div',{},[titleInput]),
+    addQ, save
+  ]));
+  app.appendChild(questionsDiv);
+  app.appendChild(el('hr',{},[]));
+  app.appendChild(el('h2',{},['Saved quizzes']));
+  app.appendChild(listDiv);
+
+  loadList();
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# Example ingress (requires an ingress controller). Adjust host/path as needed.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: quiz-ingress
+  namespace: quiz
+spec:
+  rules:
+  - host: quiz.example.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: quiz-frontend
+            port:
+              number: 3000
